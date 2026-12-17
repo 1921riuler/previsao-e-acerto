@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Previsão e acerto</title>
+<meta name="description" content="Um modelo estatístico contra as odds de fechamento: quem previu melhor os 2.280 jogos da Série A de 2021 a 2026, e se dava para ganhar dinheiro com o modelo.">
+<meta name="claude:search" content="Avaliação de previsões do Brasileirão Série A 2021 a 2026: modelo de Poisson do projeto Chances do Brasileirão contra as odds de fechamento das casas de aposta (football-data.co.uk). Log-loss, Brier, calibração, fases do campeonato, discordâncias por clube, mistura de modelo e mercado e simulação de apostas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1210;--surface:#141d1a;--line:#26332e;--fg:#eaf1ee;--muted:#9bada6;--accent:#43c493;--hot:#ff8f6b;--warn:#f2c14e;--away:#6ea8ff;
+--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);overflow-x:clip}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:clamp(28px,3.4vw,38px)}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.topo{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted);padding-top:18px}
+.topo a{color:var(--muted);text-decoration:none}
+header h1{font-size:clamp(34px,5vw,52px);max-width:26ch;margin-top:18px}
+header p,.intro{color:var(--muted);max-width:70ch;margin:12px 0 0}
+.kpis{display:flex;flex-wrap:wrap;gap:18px 44px;margin-top:22px}
+.kpis b{display:block;font:700 44px/1 var(--display)}
+.kpis span{font-size:14px;color:var(--muted);max-width:28ch;display:block}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:20px;align-items:start}
+@media(max-width:900px){.duas{grid-template-columns:minmax(0,1fr)}}
+.painel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.painel h3{font-size:24px}
+.sub{font-size:14px;color:var(--muted);margin:2px 0 12px}
+svg{display:block;width:100%;height:auto}
+svg text{font:12px var(--body);fill:var(--muted)}
+.barras{display:grid;gap:3px;margin-top:16px}
+.br{display:grid;grid-template-columns:250px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:14px;padding:2px 0}
+.br .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br .n small{color:var(--muted)}
+.br.br-br .n{color:var(--accent);font-weight:600}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.trilho{position:relative;height:18px}
+.trilho .bar{position:absolute;top:3px;height:12px;border-radius:3px}
+.trilho .ci{position:absolute;top:8px;height:2px;background:var(--fg);opacity:.5}
+.trilho .zero{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--fg);opacity:.45}
+.eixo{display:grid;grid-template-columns:250px minmax(0,1fr) 56px;gap:10px;font-size:12px;color:var(--muted)}
+.eixo div{display:flex;justify-content:space-between}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 10px;align-items:center}
+.filtros select,.filtros input{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:14px var(--body)}
+.filtros input{width:200px}
+.contagem{font-size:14px;color:var(--muted);margin-left:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font:600 13px var(--body);color:var(--muted);text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th.e,td.e{text-align:left}
+td small{color:var(--muted)}
+tr.br-br td{background:rgba(67,196,147,.07)}
+.mais{margin-top:12px;background:none;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px 14px;font:14px var(--body);cursor:pointer}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--line);color:var(--fg)}
+.pill.ok{background:rgba(67,196,147,.2);color:var(--accent)}.pill.ruim{background:rgba(255,143,107,.18);color:var(--hot)}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px}
+@media(max-width:1100px){.tres{grid-template-columns:minmax(0,1fr)}}
+.lista{font-size:14px}.lista td{padding:6px 4px}
+.leg{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:8px;flex-wrap:wrap}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(min-width:601px){.br,.eixo{grid-template-columns:300px minmax(0,1fr) 48px}}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.mini div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.mini b{display:block;font:700 28px/1 var(--display)}
+.mini span{font-size:13px;color:var(--muted)}
+.seg{display:inline-block;height:10px;border-radius:2px;vertical-align:middle}
+.nota{color:var(--muted);font-size:14px;max-width:80ch}
+.texto p{max-width:80ch}
+.cal-leg i{border-radius:50%}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="topo"><a href="https://1921riuler.github.io/">@1921riuler</a><span id="atualizado"></span></div>
+  <h1>O mercado de apostas prevê o Brasileirão melhor que o modelo, e apostar com o modelo daria prejuízo</h1>
+  <p>O modelo do <a href="https://1921riuler.github.io/chances-brasileirao/">Chances do Brasileirão</a> deu, na véspera de cada jogo, a chance de vitória do mandante, empate e vitória do visitante. Aqui essas chances são comparadas com o que aconteceu e com as odds de fechamento das casas de aposta, em todos os jogos da Série A de 2021 a 2026.</p>
+  <div class="kpis" id="kpis"></div>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Placar de acerto</h2>
+  <p class="intro">Quanto menor o erro, melhor a previsão. A medida é o log-loss: pune muito quem dá chance baixa ao que acabou acontecendo. A referência é o chute ingênuo: a mesma chance para todo jogo, igual à frequência de vitória do mandante, empate e vitória do visitante nos anos anteriores.</p>
+  <div class="duas">
+   <div class="painel"><h3>Quanto cada um melhora sobre o chute</h3><p class="sub">Redução do erro em relação à referência, por temporada</p><div class="barras" id="ganho"></div><div class="leg" id="leg-ganho"></div></div>
+   <div class="painel"><h3>Erro por temporada</h3><p class="sub">Log-loss médio por jogo · menor é melhor</p><div class="scroll"><table id="anos" class="lista"></table></div></div>
+  </div>
+  <p class="nota" id="leitura-acerto"></p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>As chances batem com o que aconteceu?</h2>
+  <p class="intro">Das vezes em que se deu cerca de 30% a um resultado, ele aconteceu em cerca de 30%? Cada ponto junta todas as chances de uma faixa (vitória do mandante, empate e vitória do visitante). Sobre a diagonal, a previsão está calibrada.</p>
+  <div class="duas">
+   <div class="painel"><h3>Calibração</h3><p class="sub">Chance prevista × frequência observada · tamanho do ponto = quantidade de previsões</p><div id="cal"></div><div class="leg cal-leg"><span><i style="background:var(--accent)"></i>Modelo</span><span><i style="background:var(--warn)"></i>Mercado</span></div></div>
+   <div class="painel"><h3>Onde o modelo erra a mão</h3><p class="sub">Média das chances dadas, contra a frequência real</p><div class="scroll"><table id="medias" class="lista"></table></div>
+    <h3 style="margin-top:22px">Em que fase do campeonato o mercado leva mais vantagem</h3><p class="sub">Quanto o erro do modelo passa o do mercado · linha fina = faixa de 90%</p><div class="barras" id="fases"></div></div>
+  </div>
+  <p class="nota" id="leitura-cal"></p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Quando os dois discordam, quem acerta?</h2>
+  <p class="intro">Pontos que cada clube faria na temporada somando as chances jogo a jogo, pelo modelo e pelo mercado, contra os pontos que fez. Na tabela, os casos de maior discordância; no seletor, todos os clubes de um ano.</p>
+  <div class="filtros"><select id="f-ano"></select><span class="contagem" id="contagem"></span></div>
+  <div class="scroll"><table id="clubes"></table></div>
+  <div class="duas">
+   <div class="painel"><h3>Jogos com maior desacordo</h3><p class="sub">Chance de vitória do mandante · empate · vitória do visitante</p><div class="scroll"><table id="desacordo" class="lista"></table></div></div>
+   <div class="painel"><h3>Por que o mercado ganha nesses jogos</h3><p class="sub" id="desac-sub"></p><div class="mini" id="desac-mini"></div><p class="nota" id="desac-txt"></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Dava para ganhar dinheiro?</h2>
+  <p class="intro">Simulação: 1 unidade apostada no resultado em que o modelo via mais valor (chance do modelo × odd − 1 acima do limite), em todos os jogos de 2021 a 2026. Retorno por unidade apostada, com faixa de 90%.</p>
+  <div class="duas">
+   <div class="painel"><h3>Retorno das apostas</h3><p class="sub">Odd média de fechamento das casas e melhor odd entre as casas</p><div class="scroll"><table id="apostas" class="lista"></table></div></div>
+   <div class="painel"><h3>O modelo acrescenta algo ao mercado?</h3><p class="sub">Mistura das duas previsões, com o peso escolhido em 2021-2024</p><div class="mini" id="mistura"></div><p class="nota" id="mistura-txt"></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap texto">
+  <h2>Como funciona</h2>
+  <p><b>Modelo.</b> O mesmo do Chances do Brasileirão: ataque e defesa de cada clube num modelo de Poisson, com mando de campo, ajustados só com jogos anteriores ao dia da partida. Jogos recentes pesam mais (o peso cai pela metade em um ano) e promovidos começam mais fracos. Os parâmetros foram escolhidos em 2021-2024; 2025 e 2026 servem de conferência. O modelo só sabe placares: não sabe escalação, lesão, desfalque nem o que cada time ainda disputa.</p>
+  <p><b>Mercado.</b> Odds de fechamento (as últimas antes do jogo), média das casas, do <a href="https://www.football-data.co.uk/brazil.php">football-data.co.uk</a>. A chance de cada resultado é o inverso da odd, dividida pela soma dos três para tirar a margem da casa (em média <span id="margem"></span>). As odds não são publicadas aqui, só as chances derivadas e as medidas de acerto. <span id="invertidos"></span></p>
+  <p><b>Medidas.</b> Log-loss e Brier, por jogo. A faixa de 90% da diferença entre modelo e mercado vem de reamostrar semanas inteiras. Rodada aproximada pelo número de jogos que os dois times já tinham feito.</p>
+  <p><b>Limites.</b> A comparação é com as odds de fechamento, que já contam com escalações e notícias de última hora; contra as odds de abertura a diferença seria menor. A simulação de apostas usa as odds de fechamento e ignora limites de aposta e impostos.</p>
+  <p class="nota">Código e método: <a href="https://github.com/1921riuler/base-futebol-br/tree/main/analises/previsao">base-futebol-br/analises/previsao</a>.</p>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">Dados: base-futebol-br (placares) e football-data.co.uk (odds). <a href="https://1921riuler.github.io/">Outros projetos</a>.</div>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (v, d = 0) => v == null ? '–' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (v, d = 0) => v == null ? '–' : num(v * 100, d) + '%';
+const sg = (v, d = 1) => (v >= 0.5 * 10 ** -d ? '+' : '') + num(v, d);
+const dataBR = s => s ? s.split('-').reverse().join('/') : '';
+const C = {modelo: 'var(--accent)', mercado: 'var(--warn)'};
+const ganho = b => ({modelo: 1 - b.modelo.log_loss / b.referencia.log_loss, mercado: 1 - b.mercado.log_loss / b.referencia.log_loss});
+let D;
+
+function cabecalho() {
+  const A = D.acerto.total, g = ganho(A), ap = D.apostas.media[0], q = D.quem_acertou_discordancia;
+  $('atualizado').textContent = 'Atualizado em ' + dataBR(D.atualizado);
+  $('kpis').innerHTML = [
+    [num(D.jogos), 'jogos da Série A de 2021 a 2026, previstos na véspera'],
+    [pct(g.modelo, 1) + ' × ' + pct(g.mercado, 1), 'quanto o modelo e o mercado reduzem o erro do chute ingênuo'],
+    [pct(A.modelo.acerto_favorito) + ' × ' + pct(A.mercado.acerto_favorito), 'vezes em que o favorito do modelo e o do mercado venceu'],
+    [pct(ap.roi), 'retorno apostando onde o modelo via valor, contra a odd média'],
+  ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+  $('margem').textContent = pct(D.apostas.margem_media, 1);
+  const inv = D.invertidos || [];
+  $('invertidos').textContent = inv.length ? `${inv.length === 1 ? 'Um jogo ficou' : inv.length + ' jogos ficaram'} de fora porque as odds de mandante e visitante estavam trocadas na fonte (${inv.map(i => `${i.mandante} x ${i.visitante}, ${dataBR(i.data)}`).join('; ')}).` : '';
+}
+
+function acerto() {
+  const linhas = [...D.acerto.por_ano.map(b => [String(b.ano), b]), ['2021-2026', D.acerto.total]];
+  const max = Math.max(...linhas.map(([, b]) => ganho(b).mercado), ...linhas.map(([, b]) => ganho(b).modelo)) * 1.08;
+  $('ganho').innerHTML = linhas.map(([rot, b]) => { const g = ganho(b);
+    return ['modelo', 'mercado'].map((k, i) => `<div class="br${rot.length > 4 ? ' br-br' : ''}" style="grid-template-columns:90px minmax(0,1fr) 56px"><div class="n">${i ? '' : rot}</div>
+      <div class="trilho"><div class="bar" style="left:0;width:${Math.max(0, g[k]) / max * 100}%;background:${C[k]}"></div></div><div class="v">${pct(g[k], 1)}</div></div>`).join('');
+  }).join('');
+  $('leg-ganho').innerHTML = '<span><i style="background:var(--accent)"></i>Modelo</span><span><i style="background:var(--warn)"></i>Mercado</span>';
+  $('anos').innerHTML = '<tr><th class="e">Temporada</th><th>Modelo</th><th>Mercado</th><th>Chute</th><th>Diferença</th></tr>' +
+    linhas.map(([rot, b]) => `<tr${rot.length > 4 ? ' class="br-br"' : ''}><td class="e">${rot}${rot === '2025' || rot === '2026' ? ' <small>conferência</small>' : ''}</td><td>${num(b.modelo.log_loss, 3)}</td><td>${num(b.mercado.log_loss, 3)}</td><td>${num(b.referencia.log_loss, 3)}</td>
+      <td>${sg(b.diferenca_log_loss.media, 3)} <small>(${num(b.diferenca_log_loss.ic90[0], 3)} a ${num(b.diferenca_log_loss.ic90[1], 3)})</small></td></tr>`).join('');
+  const A = D.acerto.total, g = ganho(A), v = D.acerto.validacao;
+  $('leitura-acerto').textContent = `O modelo acerta mais que o chute em todos os anos, mas o mercado acerta mais que o modelo em todos eles. Somando 2021 a 2026, o modelo cobre ${pct(g.modelo / g.mercado)} da distância entre o chute e o mercado. Nos anos de conferência (2025 e 2026), que não foram usados para escolher os parâmetros, a diferença para o mercado é a mesma: ${sg(v.diferenca_log_loss.media, 3)}, com faixa de ${num(v.diferenca_log_loss.ic90[0], 3)} a ${num(v.diferenca_log_loss.ic90[1], 3)}.`;
+}
+
+function calibracao() {
+  const W = 420, H = 380, l = 44, r = 14, t = 12, b = 40, mx = 0.85;
+  const x = p => l + p / mx * (W - l - r), y = p => H - b - p / mx * (H - t - b);
+  let o = '';
+  for (let p = 0; p <= 0.8001; p += 0.2) o += `<line x1="${x(p)}" x2="${x(p)}" y1="${t}" y2="${H - b}" stroke="#26332e"/><line x1="${l}" x2="${W - r}" y1="${y(p)}" y2="${y(p)}" stroke="#26332e"/>
+    <text x="${x(p)}" y="${H - b + 16}" text-anchor="middle">${num(p * 100)}%</text><text x="${l - 6}" y="${y(p) + 4}" text-anchor="end">${num(p * 100)}%</text>`;
+  o += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(mx)}" y2="${y(mx)}" stroke="#9bada6" stroke-dasharray="4 4"/>`;
+  o += `<text x="${(l + W - r) / 2}" y="${H - 4}" text-anchor="middle">chance prevista</text><text transform="translate(12 ${(t + H - b) / 2}) rotate(-90)" text-anchor="middle">aconteceu</text>`;
+  const nmax = Math.max(...D.calibracao.modelo.map(f => f.n), ...D.calibracao.mercado.map(f => f.n));
+  for (const k of ['mercado', 'modelo']) {
+    const F = D.calibracao[k];
+    o += `<polyline fill="none" stroke="${C[k]}" stroke-width="2" points="${F.map(f => x(f.previsto) + ',' + y(f.observado)).join(' ')}"/>`;
+    o += F.map(f => `<circle cx="${x(f.previsto)}" cy="${y(f.observado)}" r="${3 + 7 * Math.sqrt(f.n / nmax)}" fill="${C[k]}" fill-opacity=".85"><title>${k === 'modelo' ? 'Modelo' : 'Mercado'}: previu ${pct(f.previsto, 1)}, aconteceu ${pct(f.observado, 1)} (${num(f.n)} previsões)</title></circle>`).join('');
+  }
+  $('cal').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calibração do modelo e do mercado">${o}</svg>`;
+  const M = D.medias, rot = ['Vitória do mandante', 'Empate', 'Vitória do visitante'];
+  $('medias').innerHTML = '<tr><th class="e">Resultado</th><th>Modelo</th><th>Mercado</th><th>Aconteceu</th></tr>' +
+    rot.map((r, i) => `<tr><td class="e">${r}</td><td>${pct(M.modelo[i], 1)}</td><td>${pct(M.mercado[i], 1)}</td><td><b>${pct(M.observado[i], 1)}</b></td></tr>`).join('');
+  const F = D.fases, lo = -0.01, hi = 0.07, w = v => (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100;
+  $('fases').innerHTML = F.map(f => { const a = Math.min(w(0), w(f.diferenca)), bb = Math.max(w(0), w(f.diferenca));
+    return `<div class="br" style="grid-template-columns:120px minmax(0,1fr) 56px"><div class="n">${esc(f.fase)}</div><div class="trilho"><div class="zero" style="left:${w(0)}%"></div>
+      <div class="bar" style="left:${a}%;width:${bb - a}%;background:var(--hot)"></div><div class="ci" style="left:${w(f.ic90[0])}%;width:${w(f.ic90[1]) - w(f.ic90[0])}%"></div></div><div class="v">${sg(f.diferenca, 3)}</div></div>`; }).join('');
+  const f0 = F[0], f3 = F[F.length - 1];
+  $('leitura-cal').textContent = `Os dois estão bem calibrados no miolo. O modelo dá ${pct(M.modelo[2])} de chance ao visitante, que venceu ${pct(M.observado[2])} das vezes: subestima o mando de campo. O mercado erra menos nisso. A vantagem do mercado cresce no fim do campeonato (${sg(f3.diferenca, 3)} nas rodadas 30 a 38, contra ${sg(f0.diferenca, 3)} nas dez primeiras), quando pesam coisas que um modelo de placares não vê: times que já não disputam nada, poupam titulares ou jogam a vida contra o rebaixamento.`;
+}
+
+function clubes() {
+  const v = $('f-ano').value;
+  const L = v === 'disc' ? D.discordancias : D.clubes.filter(c => c.ano === +v).sort((a, b) => b.real - a.real);
+  const perto = c => Math.abs(c.real - c.mercado) < Math.abs(c.real - c.modelo) ? 'mercado' : 'modelo';
+  $('clubes').innerHTML = '<tr><th class="e">Clube</th><th>Ano</th><th>Pelo modelo</th><th>Pelo mercado</th><th>Fez</th><th>Diferença modelo − mercado</th><th class="e">Mais perto</th></tr>' +
+    L.map(c => `<tr><td class="e">${esc(c.time)}</td><td>${c.ano}</td><td>${num(c.modelo, 1)}</td><td>${num(c.mercado, 1)}</td><td><b>${c.real}</b></td><td>${sg(c.diferenca)}</td>
+      <td class="e">${Math.abs(c.diferenca) < 1 ? '<small>empate técnico</small>' : `<span class="pill ${perto(c) === 'mercado' ? 'ruim' : 'ok'}">${perto(c)}</span>`}</td></tr>`).join('');
+  const q = D.quem_acertou_discordancia, tot = (q.mercado || 0) + (q.modelo || 0);
+  $('contagem').textContent = `Quando a diferença passou de 3 pontos (${tot} casos), o mercado chegou mais perto em ${q.mercado || 0} e o modelo em ${q.modelo || 0}`;
+}
+
+function desacordo() {
+  const tr = p => p.map(x => pct(x)).join(' · ');
+  $('desacordo').innerHTML = '<tr><th class="e">Jogo</th><th>Placar</th><th class="e">Modelo</th><th class="e">Mercado</th></tr>' +
+    D.jogos_desacordo.slice(0, 10).map(j => `<tr><td class="e">${esc(j.mandante)} x ${esc(j.visitante)}<br><small>${dataBR(j.data)}</small></td><td>${esc(j.placar)}</td><td class="e">${tr(j.modelo)}</td><td class="e">${tr(j.mercado)}</td></tr>`).join('');
+  const d1 = D.desacordo['0.1'], d2 = D.desacordo['0.15'];
+  $('desac-sub').textContent = 'Erro (log-loss) nos jogos em que os dois divergiram em algum resultado';
+  $('desac-mini').innerHTML = [[d1, '10 pontos percentuais ou mais'], [d2, '15 pontos ou mais']].map(([d, r]) =>
+    `<div><b>${num(d.modelo, 2)} × ${num(d.mercado, 2)}</b><span>modelo × mercado · ${r} · ${num(d.jogos)} jogos</span></div>`).join('');
+  const fim = D.jogos_desacordo.filter(j => j.data.slice(5) >= '11-15').length;
+  $('desac-txt').textContent = `Dos 12 jogos com maior desacordo, ${fim} foram nas últimas semanas do campeonato, quando um time pode já não disputar nada, poupar titulares ou precisar do resultado. O mercado sabe disso e o modelo, que só olha placares, não. Quanto maior a discordância, maior a vantagem do mercado.`;
+}
+
+function apostas() {
+  const A = D.apostas, lin = (rot, a) => `<tr><td class="e">${rot}</td><td>${a.limiar ? '+' + num(a.limiar * 100) + '%' : 'qualquer'}</td><td>${num(a.apostas)}</td><td>${pct(a.acerto)}</td><td>${num(a.odd_media, 2)}</td>
+    <td><b>${sg(a.roi * 100, 1)}%</b> <small>(${num(a.ic90[0] * 100, 1)} a ${num(a.ic90[1] * 100, 1)})</small></td></tr>`;
+  $('apostas').innerHTML = '<tr><th class="e">Odd</th><th>Valor mínimo</th><th>Apostas</th><th>Acertos</th><th>Odd média</th><th>Retorno</th></tr>' +
+    A.media.map(a => lin('Média', a)).join('') + A.melhor.map(a => lin('Melhor', a)).join('');
+  const M = D.mistura;
+  $('mistura').innerHTML = `<div><b>${pct(M.peso_modelo)}</b><span>peso do modelo na melhor mistura (2021-2024)</span></div>
+    <div><b>${num(M.validacao.mistura, 3)}</b><span>erro da mistura em 2025-2026</span></div><div><b>${num(M.validacao.mercado, 3)}</b><span>erro só do mercado em 2025-2026</span></div>`;
+  $('mistura-txt').textContent = `A melhor mistura não dá peso nenhum ao modelo: tudo que ele sabe já está nas odds. Por isso as apostas perdem. O modelo vê "valor" justamente onde erra, quase sempre em zebras de odd alta (odd média acima de 4), e perde ${pct(-A.media[0].roi)} do que aposta, mais que os ${pct(A.margem_media, 1)} da margem das casas. Mesmo pegando sempre a melhor odd entre as casas, o retorno fica negativo.`;
+}
+
+fetch('dados.json', {cache: 'no-cache'}).then(r => r.json()).then(d => {
+  D = d;
+  const anos = [...new Set(D.clubes.map(c => c.ano))].sort((a, b) => b - a);
+  $('f-ano').innerHTML = '<option value="disc">Maiores discordâncias</option>' + anos.map(a => `<option value="${a}">${a}</option>`).join('');
+  $('f-ano').addEventListener('change', clubes);
+  cabecalho(); acerto(); calibracao(); clubes(); desacordo(); apostas();
+});
+</script>
+<script data-goatcounter="https://1921riuler.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
